@@ -1007,6 +1007,26 @@ export const DEFAULT_USERS: User[] = [
       { module: "SETTINGS", canView: true, canEdit: true, canDelete: true },
     ],
   },
+  {
+    id: 2,
+    name: "Director",
+    email: "director@settleguardco.tech",
+    role: "Master Admin",
+    roleSlug: "master-admin",
+    avatar: "DS",
+    status: "ACTIVE",
+    permissions: [
+      { module: "DASHBOARD", canView: true, canEdit: true, canDelete: true },
+      { module: "SALES_LOG", canView: true, canEdit: true, canDelete: true },
+      { module: "MAIN_ACCOUNTS", canView: true, canEdit: true, canDelete: true },
+      { module: "TRANSACTIONS", canView: true, canEdit: true, canDelete: true },
+      { module: "MERCHANTS", canView: true, canEdit: true, canDelete: true },
+      { module: "PNL_REPORTS", canView: true, canEdit: true, canDelete: true },
+      { module: "LEDGER", canView: true, canEdit: true, canDelete: true },
+      { module: "USER_MANAGEMENT", canView: true, canEdit: true, canDelete: true },
+      { module: "SETTINGS", canView: true, canEdit: true, canDelete: true },
+    ],
+  },
 ];
 
 export const CLEAN_SLATE_VERSION = "erp_clean_slate_20261030_v2";

@@ -240,7 +240,8 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 -- ------------------------------------------------------------------------------
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `role_slug`, `avatar`, `status`, `created_at`) VALUES
-(1, 'Harry Kennedy', 'harrykennedy.cs@gmail.com', 'admin123', 'Master Admin', 'master-admin', 'HK', 'ACTIVE', '2026-10-01 00:00:00');
+(1, 'Harry Kennedy', 'harrykennedy.cs@gmail.com', 'admin123', 'Master Admin', 'master-admin', 'HK', 'ACTIVE', '2026-10-01 00:00:00'),
+(2, 'Director', 'director@settleguardco.tech', 'admin123', 'Master Admin', 'master-admin', 'DS', 'ACTIVE', '2026-11-26 15:22:00');
 
 -- ------------------------------------------------------------------------------
 -- Table structure for `user_permissions` (Granular 9-Module RBAC Matrix)
@@ -272,7 +273,16 @@ INSERT INTO `user_permissions` (`user_id`, `module`, `can_view`, `can_edit`, `ca
 (1, 'PNL_REPORTS', 1, 1, 1),
 (1, 'LEDGER', 1, 1, 1),
 (1, 'USER_MANAGEMENT', 1, 1, 1),
-(1, 'SETTINGS', 1, 1, 1);
+(1, 'SETTINGS', 1, 1, 1),
+(2, 'DASHBOARD', 1, 1, 1),
+(2, 'SALES_LOG', 1, 1, 1),
+(2, 'MAIN_ACCOUNTS', 1, 1, 1),
+(2, 'TRANSACTIONS', 1, 1, 1),
+(2, 'MERCHANTS', 1, 1, 1),
+(2, 'PNL_REPORTS', 1, 1, 1),
+(2, 'LEDGER', 1, 1, 1),
+(2, 'USER_MANAGEMENT', 1, 1, 1),
+(2, 'SETTINGS', 1, 1, 1);
 
 -- ------------------------------------------------------------------------------
 -- Table structure for `sales_logs` (Double-Entry Financial Transactions)
