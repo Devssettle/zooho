@@ -240,8 +240,8 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 -- ------------------------------------------------------------------------------
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `role_slug`, `avatar`, `status`, `created_at`) VALUES
-(1, 'Harry Kennedy', 'harrykennedy.cs@gmail.com', 'admin123', 'Master Admin', 'master-admin', 'HK', 'ACTIVE', '2026-10-01 00:00:00'),
-(2, 'Director', 'director@settleguardco.tech', 'admin123', 'Master Admin', 'master-admin', 'DS', 'ACTIVE', '2026-11-26 15:22:00');
+(1, 'Harry Kennedy', 'harrykennedy.cs@gmail.com', '$2b$10$SGb3cVoB7/T6RqcGscSo4urXkgwVqqnYd3XD04/DU47wYdRdtQ50O', 'Master Admin', 'master-admin', 'HK', 'ACTIVE', '2026-10-01 00:00:00'),
+(2, 'Director', 'director@settleguardco.tech', '$2b$10$/BhH9nSLk8y527I3UjZ3rOAIWWOdUdS1imyyHo4o0UBEteqkL7VVq', 'Master Admin', 'master-admin', 'DS', 'ACTIVE', '2026-11-26 15:22:00');
 
 -- ------------------------------------------------------------------------------
 -- Table structure for `user_permissions` (Granular 9-Module RBAC Matrix)

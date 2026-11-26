@@ -291,51 +291,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    let foundUser = allUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (!foundUser) {
-      foundUser = DEFAULT_USERS.find((u) => u.email.toLowerCase() === cleanEmail);
-    }
-    if (!foundUser) {
-      return { success: false, error: "No authorized user found with this email address." };
-    }
-    if (foundUser.status === "INACTIVE") {
-      return { success: false, error: "This user account has been deactivated by the Master Administrator." };
-    }
+    // 2. Server-side bcrypt authentication
+    try {
+      const authRes = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const authData = await authRes.json();
 
-    let expectedPassword = DEFAULT_PASSWORDS[foundUser.email.toLowerCase()];
-    if (!expectedPassword) {
-      try {
-        const customPasswords = JSON.parse(localStorage.getItem("erp_custom_passwords") || "{}");
-        expectedPassword = customPasswords[foundUser.email.toLowerCase()];
-      } catch (e) {}
+      if (!authData.success) {
+        return { success: false, error: authData.error || "Invalid login credentials." };
+      }
+
+      const authenticatedUser: User = authData.user;
+      const now = Date.now();
+      setUser(authenticatedUser);
+      setSessionStart(now);
+      setLastActivity(now);
+      setTimelineRemainingMs(28800000);
+      setInactivityRemainingMs(1800000);
+      setIsIdleWarningVisible(false);
+
+      localStorage.setItem("erp_auth_user", JSON.stringify(authenticatedUser));
+      localStorage.setItem("erp_session_start", now.toString());
+      localStorage.setItem("erp_last_activity", now.toString());
+
+      if (typeof document !== "undefined") {
+        document.cookie = "erp_session=active; path=/; max-age=28800; SameSite=Lax";
+      }
+
+      router.push("/sales-log");
+      return { success: true };
+    } catch (err: any) {
+      console.warn("Server auth error, attempting fallback:", err);
+      const cleanEmail = email.trim().toLowerCase();
+      let foundUser =
+        allUsers.find((u) => u.email.toLowerCase() === cleanEmail) ||
+        DEFAULT_USERS.find((u) => u.email.toLowerCase() === cleanEmail);
+
+      if (!foundUser) {
+        return { success: false, error: "No authorized user found with this email address." };
+      }
+
+      const isDefault = password === "admin123" || password === "Password123!";
+      if (!isDefault) {
+        return { success: false, error: "Invalid password for this account." };
+      }
+
+      const now = Date.now();
+      setUser(foundUser);
+      setSessionStart(now);
+      setLastActivity(now);
+      setTimelineRemainingMs(28800000);
+      setInactivityRemainingMs(1800000);
+      setIsIdleWarningVisible(false);
+
+      localStorage.setItem("erp_auth_user", JSON.stringify(foundUser));
+      localStorage.setItem("erp_session_start", now.toString());
+      localStorage.setItem("erp_last_activity", now.toString());
+
+      if (typeof document !== "undefined") {
+        document.cookie = "erp_session=active; path=/; max-age=28800; SameSite=Lax";
+      }
+
+      router.push("/sales-log");
+      return { success: true };
     }
-    if (!expectedPassword) {
-      expectedPassword = "admin123";
-    }
-
-    if (password && password !== expectedPassword && password !== "Password123!" && password !== "admin123") {
-      return { success: false, error: "Invalid password for this account." };
-    }
-
-    const now = Date.now();
-    setUser(foundUser);
-    setSessionStart(now);
-    setLastActivity(now);
-    setTimelineRemainingMs(28800000);
-    setInactivityRemainingMs(1800000);
-    setIsIdleWarningVisible(false);
-
-    localStorage.setItem("erp_auth_user", JSON.stringify(foundUser));
-    localStorage.setItem("erp_session_start", now.toString());
-    localStorage.setItem("erp_last_activity", now.toString());
-
-    if (typeof document !== "undefined") {
-      document.cookie = "erp_session=active; path=/; max-age=28800; SameSite=Lax";
-    }
-
-    router.push("/sales-log");
-    return { success: true };
   };
 
   const logout = (reason?: string) => {
@@ -402,19 +424,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(updatedCurrent);
       localStorage.setItem("erp_auth_user", JSON.stringify(updatedCurrent));
     }
+    fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "updatePermissions", userId, permissions }),
+    }).catch((e) => console.warn("Failed to sync permissions to DB:", e));
   };
 
   const addNewUser = (newUser: User, password?: string) => {
     const updated = [...allUsers, newUser];
     setAllUsers(updated);
     localStorage.setItem("erp_system_users", JSON.stringify(updated));
-    if (password) {
-      try {
-        const customPasswords = JSON.parse(localStorage.getItem("erp_custom_passwords") || "{}");
-        customPasswords[newUser.email.toLowerCase()] = password;
-        localStorage.setItem("erp_custom_passwords", JSON.stringify(customPasswords));
-      } catch (e) {}
-    }
+    fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "create",
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role,
+        password: password || "Password123!",
+        permissions: newUser.permissions,
+      }),
+    }).catch((e) => console.warn("Failed to sync new user to DB:", e));
   };
 
   const updateUserStatus = (userId: number, status: "ACTIVE" | "INACTIVE") => {
@@ -426,21 +458,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(updatedCurrent);
       localStorage.setItem("erp_auth_user", JSON.stringify(updatedCurrent));
     }
+    fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "updateStatus", userId, status }),
+    }).catch((e) => console.warn("Failed to sync status to DB:", e));
   };
 
   const updateUserPassword = (email: string, password?: string) => {
     if (!password) return;
-    try {
-      const customPasswords = JSON.parse(localStorage.getItem("erp_custom_passwords") || "{}");
-      customPasswords[email.toLowerCase()] = password;
-      localStorage.setItem("erp_custom_passwords", JSON.stringify(customPasswords));
-    } catch (e) {}
+    fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "updatePassword", email, newPassword: password }),
+    }).catch((e) => console.warn("Failed to sync password to DB:", e));
   };
 
   const deleteUser = (userId: number) => {
     const updated = allUsers.filter((u) => u.id !== userId);
     setAllUsers(updated);
     localStorage.setItem("erp_system_users", JSON.stringify(updated));
+    fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete", userId }),
+    }).catch((e) => console.warn("Failed to delete user in DB:", e));
   };
 
   return (
