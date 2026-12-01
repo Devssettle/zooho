@@ -45,9 +45,9 @@ import {
 
 export default function PayoutsPage() {
   const { canView, canEdit } = useAuth();
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
-  const [salesLogs, setSalesLogs] = useState<SalesLog[]>(INITIAL_SALES_LOGS);
-  const [payoutMethods, setPayoutMethods] = useState<PayoutMethod[]>(INITIAL_PAYOUT_METHODS);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [salesLogs, setSalesLogs] = useState<SalesLog[]>([]);
+  const [payoutMethods, setPayoutMethods] = useState<PayoutMethod[]>([]);
   const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>("cli-1");
   const [search, setSearch] = useState("");
@@ -112,12 +112,22 @@ export default function PayoutsPage() {
   };
 
   const loadPayoutsFromMysql = () => {
-    fetch("/api/data")
+    fetch("/api/data", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) {
-          if (res.data.clients) setClients(res.data.clients);
-          if (res.data.salesLogs) setSalesLogs(res.data.salesLogs);
+        if (res.success && res.data && !res.fallback) {
+          if (res.data.clients) {
+            setClients(res.data.clients);
+            try {
+              localStorage.setItem("erp_master_clients", JSON.stringify(res.data.clients));
+            } catch {}
+          }
+          if (res.data.salesLogs) {
+            setSalesLogs(res.data.salesLogs);
+            try {
+              localStorage.setItem("erp_sales_logs", JSON.stringify(res.data.salesLogs));
+            } catch {}
+          }
           if (res.data.paidPayoutIds) setPaidTxnIds(res.data.paidPayoutIds);
           if (res.data.payoutMethods) setPayoutMethods(res.data.payoutMethods);
           if (res.data.payoutRecords) setPayoutRecords(res.data.payoutRecords);

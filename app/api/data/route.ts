@@ -243,21 +243,10 @@ export async function GET() {
       },
     });
   } catch (error: any) {
-    console.warn("API /api/data MySQL error, serving master seed fallback:", error?.message);
-    return NextResponse.json({
-      success: true,
-      data: {
-        salesLogs: INITIAL_SALES_LOGS,
-        clients: INITIAL_CLIENTS,
-        companies: INITIAL_COMPANIES,
-        banks: INITIAL_BANKS,
-        paymentProcessors: INITIAL_PROCESSORS,
-        paymentMethods: INITIAL_PAYMENT_METHODS,
-        payoutMethods: INITIAL_PAYOUT_METHODS,
-        expenseAccounts: INITIAL_EXPENSE_ACCOUNTS,
-        paidPayoutIds: [],
-        payoutRecords: [],
-      },
-    });
+    console.warn("API /api/data MySQL error:", error?.message);
+    return NextResponse.json(
+      { success: false, error: error?.message || "Database unavailable" },
+      { status: 500 }
+    );
   }
 }

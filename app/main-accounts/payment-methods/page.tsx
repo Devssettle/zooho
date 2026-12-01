@@ -27,7 +27,7 @@ export default function PaymentMethodsPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [methods, setMethods] = useState<PaymentMethod[]>(INITIAL_PAYMENT_METHODS);
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mounted, setMounted] = useState(false);
@@ -46,10 +46,10 @@ export default function PaymentMethodsPage() {
   };
 
   const loadPaymentMethodsFromMysql = () => {
-    fetch("/api/payment-methods")
+    fetch("/api/payment-methods", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setMethods(res.data);
+        if (res.success && Array.isArray(res.data)) setMethods(res.data);
       })
       .catch((e) => console.error(e));
   };

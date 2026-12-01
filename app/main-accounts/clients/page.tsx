@@ -37,8 +37,8 @@ export default function ClientsPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
-  const [processors, setProcessors] = useState<PaymentProcessor[]>(INITIAL_PROCESSORS);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [processors, setProcessors] = useState<PaymentProcessor[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [procFilter, setProcFilter] = useState("ALL");
@@ -82,10 +82,10 @@ export default function ClientsPage() {
   };
 
   const loadClientsFromMysql = () => {
-    fetch("/api/clients")
+    fetch("/api/clients", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data && res.data.length > 0) {
+        if (res.success && Array.isArray(res.data) && !res.fallback) {
           setClients(res.data);
           try {
             localStorage.setItem("erp_master_clients", JSON.stringify(res.data));
@@ -94,10 +94,12 @@ export default function ClientsPage() {
       })
       .catch((e) => console.error("MySQL clients load error:", e));
 
-    fetch("/api/payment-processors")
+    fetch("/api/payment-processors", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setProcessors(res.data);
+        if (res.success && Array.isArray(res.data) && !res.fallback) {
+          setProcessors(res.data);
+        }
       })
       .catch((e) => console.error(e));
   };
@@ -107,7 +109,7 @@ export default function ClientsPage() {
       const storedClients = localStorage.getItem("erp_master_clients");
       if (storedClients) {
         const parsed = JSON.parse(storedClients);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           const seen = new Set<string>();
           const deduped: Client[] = [];
           for (const c of parsed) {
@@ -348,9 +350,14 @@ export default function ClientsPage() {
       endpoint: "/api/clients",
       id: c.id,
       onSuccess: () => {
-        setClients((prev) => prev.filter((item) => item.id !== c.id));
+        setClients((prev) => {
+          const next = prev.filter((item) => item.id !== c.id);
+          try {
+            localStorage.setItem("erp_master_clients", JSON.stringify(next));
+          } catch {}
+          return next;
+        });
         showAlert(`Deleted client "${c.name}" and its related records from MySQL`);
-        loadClientsFromMysql();
       },
     });
   };

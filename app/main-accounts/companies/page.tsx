@@ -27,7 +27,7 @@ export default function CompaniesPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [companies, setCompanies] = useState<Company[]>(INITIAL_COMPANIES);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mounted, setMounted] = useState(false);
@@ -48,10 +48,10 @@ export default function CompaniesPage() {
   };
 
   const loadCompaniesFromMysql = () => {
-    fetch("/api/companies")
+    fetch("/api/companies", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setCompanies(res.data);
+        if (res.success && Array.isArray(res.data)) setCompanies(res.data);
       })
       .catch((e) => console.error(e));
   };

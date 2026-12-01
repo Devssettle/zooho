@@ -27,8 +27,8 @@ export default function PaymentProcessorsPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [processors, setProcessors] = useState<PaymentProcessor[]>(INITIAL_PROCESSORS);
-  const [companies, setCompanies] = useState<Company[]>(INITIAL_COMPANIES);
+  const [processors, setProcessors] = useState<PaymentProcessor[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mounted, setMounted] = useState(false);
@@ -49,17 +49,17 @@ export default function PaymentProcessorsPage() {
   };
 
   const loadProcessorsFromMysql = () => {
-    fetch("/api/payment-processors")
+    fetch("/api/payment-processors", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setProcessors(res.data);
+        if (res.success && Array.isArray(res.data) && !res.fallback) setProcessors(res.data);
       })
       .catch((e) => console.error(e));
 
-    fetch("/api/companies")
+    fetch("/api/companies", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setCompanies(res.data);
+        if (res.success && Array.isArray(res.data)) setCompanies(res.data);
       })
       .catch((e) => console.error(e));
   };

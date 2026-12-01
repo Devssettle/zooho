@@ -18,14 +18,17 @@ import {
 export default function DashboardPage() {
   const { user, canView } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const [salesLogs, setSalesLogs] = useState<SalesLog[]>(INITIAL_SALES_LOGS);
+  const [salesLogs, setSalesLogs] = useState<SalesLog[]>([]);
 
   const loadDashboardData = () => {
-    fetch("/api/sales-log")
+    fetch("/api/sales-log", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) {
+        if (res.success && Array.isArray(res.data)) {
           setSalesLogs(res.data);
+          try {
+            localStorage.setItem("erp_sales_logs", JSON.stringify(res.data));
+          } catch {}
         }
       })
       .catch((e) => console.error("MySQL dashboard load error:", e));

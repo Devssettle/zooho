@@ -44,8 +44,8 @@ export async function GET() {
 
     return NextResponse.json({ success: true, data: clients });
   } catch (err: any) {
-    console.warn("GET /api/clients error, falling back to initial data:", err?.message);
-    return NextResponse.json({ success: true, data: INITIAL_CLIENTS, fallback: true });
+    console.warn("GET /api/clients error:", err?.message);
+    return NextResponse.json({ success: false, error: err?.message, data: [] }, { status: 500 });
   }
 }
 

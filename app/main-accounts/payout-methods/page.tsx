@@ -27,7 +27,7 @@ export default function PayoutMethodsPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [methods, setMethods] = useState<PayoutMethod[]>(INITIAL_PAYOUT_METHODS);
+  const [methods, setMethods] = useState<PayoutMethod[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mounted, setMounted] = useState(false);
@@ -46,10 +46,10 @@ export default function PayoutMethodsPage() {
   };
 
   const loadPayoutMethodsFromMysql = () => {
-    fetch("/api/payout-methods")
+    fetch("/api/payout-methods", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setMethods(res.data);
+        if (res.success && Array.isArray(res.data)) setMethods(res.data);
       })
       .catch((e) => console.error(e));
   };

@@ -27,7 +27,7 @@ export default function BanksPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [banks, setBanks] = useState<Bank[]>(INITIAL_BANKS);
+  const [banks, setBanks] = useState<Bank[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mounted, setMounted] = useState(false);
@@ -48,10 +48,10 @@ export default function BanksPage() {
   };
 
   const loadBanksFromMysql = () => {
-    fetch("/api/banks")
+    fetch("/api/banks", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setBanks(res.data);
+        if (res.success && Array.isArray(res.data)) setBanks(res.data);
       })
       .catch((e) => console.error(e));
   };

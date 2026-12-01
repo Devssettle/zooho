@@ -41,7 +41,7 @@ export default function ClientPortalDashboard() {
   const { clientUser, isLoading, clientLogout, refreshClientProfile } = useClientAuth();
   const router = useRouter();
 
-  const [salesLogs, setSalesLogs] = useState<SalesLog[]>(INITIAL_SALES_LOGS);
+  const [salesLogs, setSalesLogs] = useState<SalesLog[]>([]);
   const [paidTxnIds, setPaidTxnIds] = useState<string[]>([]);
   const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
@@ -88,30 +88,14 @@ export default function ClientPortalDashboard() {
     }
   }, [clientUser, isLoading, router]);
 
-  // Master helper: merge stored or fetched logs with master initial seed data so records are never missing
-  const mergeWithInitialLogs = (existingLogs: any[]): SalesLog[] => {
-    const map = new Map<string, SalesLog>();
-    INITIAL_SALES_LOGS.forEach((log) => map.set(log.id, log));
-    if (Array.isArray(existingLogs)) {
-      existingLogs.forEach((log) => {
-        if (log && log.id) {
-          map.set(log.id, { ...map.get(log.id), ...log });
-        }
-      });
-    }
-    return Array.from(map.values());
-  };
-
   // Load latest data from localStorage and attempt MySQL sync
   const loadPortalData = async () => {
     setIsDataLoading(true);
-    // 1. Immediately populate from local CRM store merged with initial logs so data displays with zero lag
     try {
       const storedLogs = localStorage.getItem("erp_sales_logs");
       if (storedLogs) {
-        setSalesLogs(mergeWithInitialLogs(JSON.parse(storedLogs)));
-      } else {
-        setSalesLogs(INITIAL_SALES_LOGS);
+        const parsed = JSON.parse(storedLogs);
+        if (Array.isArray(parsed)) setSalesLogs(parsed);
       }
       const storedPaid = localStorage.getItem("erp_paid_payout_ids");
       if (storedPaid) setPaidTxnIds(JSON.parse(storedPaid));
@@ -119,20 +103,22 @@ export default function ClientPortalDashboard() {
       if (storedRecords) setPayoutRecords(JSON.parse(storedRecords));
     } catch (e) {
       console.warn("Failed to read portal data from localStorage:", e);
-      setSalesLogs(INITIAL_SALES_LOGS);
     }
 
     // 2. Attempt fetching updated records from API with a 3s timeout
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3000);
-      const res = await fetch("/api/data", { signal: controller.signal });
+      const res = await fetch("/api/data", { signal: controller.signal, cache: "no-store" });
       clearTimeout(timeoutId);
 
       const json = await res.json();
-      if (json.success && json.data) {
+      if (json.success && json.data && !json.fallback) {
         if (json.data.salesLogs && Array.isArray(json.data.salesLogs)) {
-          setSalesLogs(mergeWithInitialLogs(json.data.salesLogs));
+          setSalesLogs(json.data.salesLogs);
+          try {
+            localStorage.setItem("erp_sales_logs", JSON.stringify(json.data.salesLogs));
+          } catch {}
         }
         if (json.data.paidPayoutIds) setPaidTxnIds(json.data.paidPayoutIds);
         if (json.data.payoutRecords) setPayoutRecords(json.data.payoutRecords);
@@ -148,9 +134,8 @@ export default function ClientPortalDashboard() {
     try {
       const storedLogs = localStorage.getItem("erp_sales_logs");
       if (storedLogs) {
-        setSalesLogs(mergeWithInitialLogs(JSON.parse(storedLogs)));
-      } else {
-        setSalesLogs(INITIAL_SALES_LOGS);
+        const parsed = JSON.parse(storedLogs);
+        if (Array.isArray(parsed)) setSalesLogs(parsed);
       }
       const storedPaid = localStorage.getItem("erp_paid_payout_ids");
       if (storedPaid) setPaidTxnIds(JSON.parse(storedPaid));
@@ -158,7 +143,6 @@ export default function ClientPortalDashboard() {
       if (storedRecords) setPayoutRecords(JSON.parse(storedRecords));
     } catch (e) {
       console.warn(e);
-      setSalesLogs(INITIAL_SALES_LOGS);
     }
   }, []);
 

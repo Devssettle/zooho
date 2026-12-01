@@ -54,12 +54,12 @@ export default function SalesLogPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [salesLogs, setSalesLogs] = useState<SalesLog[]>(INITIAL_SALES_LOGS);
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
-  const [processors, setProcessors] = useState<PaymentProcessor[]>(INITIAL_PROCESSORS);
-  const [banks, setBanks] = useState<Bank[]>(INITIAL_BANKS);
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(INITIAL_PAYMENT_METHODS);
-  const [payoutMethods, setPayoutMethods] = useState<PayoutMethod[]>(INITIAL_PAYOUT_METHODS);
+  const [salesLogs, setSalesLogs] = useState<SalesLog[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [processors, setProcessors] = useState<PaymentProcessor[]>([]);
+  const [banks, setBanks] = useState<Bank[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [payoutMethods, setPayoutMethods] = useState<PayoutMethod[]>([]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -194,12 +194,17 @@ export default function SalesLogPage() {
   };
 
   const loadFromMysql = () => {
-    fetch("/api/data")
+    fetch("/api/data", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) {
+        if (res.success && res.data && !res.fallback) {
           if (res.data.salesLogs) setSalesLogs(res.data.salesLogs);
-          if (res.data.clients) setClients(res.data.clients);
+          if (res.data.clients) {
+            setClients(res.data.clients);
+            try {
+              localStorage.setItem("erp_master_clients", JSON.stringify(res.data.clients));
+            } catch {}
+          }
           if (res.data.paymentProcessors) setProcessors(res.data.paymentProcessors);
           if (res.data.banks) setBanks(res.data.banks);
           if (res.data.paymentMethods) setPaymentMethods(res.data.paymentMethods);
@@ -212,31 +217,17 @@ export default function SalesLogPage() {
   };
 
   useEffect(() => {
-    // Immediate load from local cache merged with master seed
+    // Immediate load from local cache (no forced seed injection of deleted records)
     try {
       const storedLogs = localStorage.getItem("erp_sales_logs");
       if (storedLogs) {
         const parsed = JSON.parse(storedLogs);
-        const map = new Map<string, SalesLog>();
-        INITIAL_SALES_LOGS.forEach((log) => map.set(log.id, log));
-        if (Array.isArray(parsed)) {
-          parsed.forEach((log) => {
-            if (log && log.id) map.set(log.id, { ...map.get(log.id), ...log });
-          });
-        }
-        setSalesLogs(Array.from(map.values()));
+        if (Array.isArray(parsed)) setSalesLogs(parsed);
       }
       const storedClients = localStorage.getItem("erp_master_clients");
       if (storedClients) {
         const parsed = JSON.parse(storedClients);
-        const map = new Map<string, any>();
-        INITIAL_CLIENTS.forEach((c) => map.set(c.id, c));
-        if (Array.isArray(parsed)) {
-          parsed.forEach((c) => {
-            if (c && c.id) map.set(c.id, { ...map.get(c.id), ...c });
-          });
-        }
-        setClients(Array.from(map.values()));
+        if (Array.isArray(parsed)) setClients(parsed);
       }
       const storedProcs = localStorage.getItem("erp_master_processors");
       if (storedProcs) setProcessors(JSON.parse(storedProcs));

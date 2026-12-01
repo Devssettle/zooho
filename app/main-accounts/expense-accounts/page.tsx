@@ -27,7 +27,7 @@ export default function ExpenseAccountsPage() {
     confirmCascadeDelete,
     cancelCascade,
   } = useCascadeDelete();
-  const [accounts, setAccounts] = useState<ExpenseAccount[]>(INITIAL_EXPENSE_ACCOUNTS);
+  const [accounts, setAccounts] = useState<ExpenseAccount[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mounted, setMounted] = useState(false);
@@ -47,10 +47,10 @@ export default function ExpenseAccountsPage() {
   };
 
   const loadExpensesFromMysql = () => {
-    fetch("/api/expense-accounts")
+    fetch("/api/expense-accounts", { cache: "no-store" })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && res.data) setAccounts(res.data);
+        if (res.success && Array.isArray(res.data)) setAccounts(res.data);
       })
       .catch((e) => console.error(e));
   };
