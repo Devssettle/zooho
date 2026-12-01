@@ -65,8 +65,8 @@ export default function ClientsPage() {
     refundTermPercent: "2.0%",
     refundMethod: "METHOD_1",
     processorChargebackFee: 15,
-    paymentProcessorId: "proc-1",
-    paymentProcessorName: "Stripe Gateway",
+    paymentProcessorId: "",
+    paymentProcessorName: "",
     loginEmail: "",
     loginPassword: "",
     status: "ACTIVE" as "ACTIVE" | "INACTIVE",
@@ -161,7 +161,7 @@ export default function ClientsPage() {
     setEditingClient(null);
     setShowPortalPassword(false);
     setValidationError(null);
-    const defaultProc = processors[0] || { id: "proc-1", name: "Stripe Gateway" };
+    const defaultProc = processors[0] || { id: "", name: "" };
     let nextNum = 900 + clients.length + 1;
     while (clients.some((c) => (c.clientCode || "").toUpperCase() === `CLI-${nextNum}`)) {
       nextNum++;
@@ -211,8 +211,8 @@ export default function ClientsPage() {
       refundTermPercent: c.refundTermPercent || "2.0%",
       refundMethod: c.refundMethod,
       processorChargebackFee: c.processorChargebackFee || 0,
-      paymentProcessorId: c.paymentProcessorId || "proc-1",
-      paymentProcessorName: c.paymentProcessorName || "Stripe Gateway",
+      paymentProcessorId: c.paymentProcessorId || "",
+      paymentProcessorName: c.paymentProcessorName || "",
       loginEmail: c.loginEmail || "",
       loginPassword: c.loginPassword || "",
       status: c.status,
@@ -278,7 +278,8 @@ export default function ClientsPage() {
     }
 
     const matchedProc = processors.find((p) => p.id === formData.paymentProcessorId);
-    const procName = matchedProc ? matchedProc.name : formData.paymentProcessorName;
+    const procId = matchedProc ? matchedProc.id : "";
+    const procName = matchedProc ? matchedProc.name : "";
 
     const finalLoginEmail = formData.loginEmail.trim() || formData.email.trim();
     const finalLoginPassword = formData.loginPassword.trim() || "Password123!";
@@ -289,6 +290,7 @@ export default function ClientsPage() {
       name: trimmedName,
       loginEmail: finalLoginEmail,
       loginPassword: finalLoginPassword,
+      paymentProcessorId: procId,
       paymentProcessorName: procName,
     };
 
@@ -943,6 +945,7 @@ export default function ClientsPage() {
                     onChange={(e) => setFormData({ ...formData, paymentProcessorId: e.target.value })}
                     className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas text-ink font-medium focus:outline-none focus:border-brand"
                   >
+                    <option value="">-- None / Unassigned --</option>
                     {processors.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
