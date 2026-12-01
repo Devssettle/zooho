@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_EXPENSE_ACCOUNTS, ExpenseAccount } from "@/lib/initialData";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   Layers,
   Plus,
@@ -16,6 +17,16 @@ import {
 
 export default function ExpenseAccountsPage() {
   const { canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [accounts, setAccounts] = useState<ExpenseAccount[]>(INITIAL_EXPENSE_ACCOUNTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -131,12 +142,16 @@ export default function ExpenseAccountsPage() {
   };
 
   const handleDelete = (acc: ExpenseAccount) => {
-    if (!confirm(`Are you sure you want to delete expense account "${acc.name}"?`)) return;
-    setAccounts((prev) => prev.filter((item) => item.id !== acc.id));
-    fetch(`/api/expense-accounts?id=${encodeURIComponent(acc.id)}`, {
-      method: "DELETE",
-    }).catch((e) => console.error("MySQL expense delete error:", e));
-    showAlert(`Deleted expense account "${acc.name}" from MySQL`);
+    requestDelete({
+      entityLabel: "Expense Account",
+      itemName: acc.name,
+      endpoint: "/api/expense-accounts",
+      id: acc.id,
+      onSuccess: () => {
+        setAccounts((prev) => prev.filter((item) => item.id !== acc.id));
+        showAlert(`Deleted expense account "${acc.name}" from MySQL`);
+      },
+    });
   };
 
   if (!mounted) return null;
@@ -367,6 +382,16 @@ export default function ExpenseAccountsPage() {
           </div>
         </div>
       )}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }

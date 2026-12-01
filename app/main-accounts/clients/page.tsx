@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_CLIENTS, INITIAL_PROCESSORS, Client, PaymentProcessor } from "@/lib/initialData";
 import { CALCULATION_METHODS } from "@/lib/foundapay";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   UsersRound,
   Plus,
@@ -26,6 +27,16 @@ import {
 
 export default function ClientsPage() {
   const { canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
   const [processors, setProcessors] = useState<PaymentProcessor[]>(INITIAL_PROCESSORS);
   const [search, setSearch] = useState("");
@@ -330,23 +341,18 @@ export default function ClientsPage() {
     }
   };
 
-  const handleDelete = async (c: Client) => {
-    if (!confirm(`Are you sure you want to delete client "${c.name}"?`)) return;
-    try {
-      const res = await fetch(`/api/clients?id=${encodeURIComponent(c.id)}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        alert(data.error || "Failed to delete client from database.");
-        return;
-      }
-      setClients((prev) => prev.filter((item) => item.id !== c.id));
-      showAlert(`Deleted client "${c.name}" from MySQL`);
-      loadClientsFromMysql();
-    } catch (e: any) {
-      alert("Network error deleting client: " + e.message);
-    }
+  const handleDelete = (c: Client) => {
+    requestDelete({
+      entityLabel: "Client",
+      itemName: c.name,
+      endpoint: "/api/clients",
+      id: c.id,
+      onSuccess: () => {
+        setClients((prev) => prev.filter((item) => item.id !== c.id));
+        showAlert(`Deleted client "${c.name}" and its related records from MySQL`);
+        loadClientsFromMysql();
+      },
+    });
   };
 
   const exportCSV = () => {
@@ -1083,6 +1089,16 @@ export default function ClientsPage() {
           </div>
         </div>
       )}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }

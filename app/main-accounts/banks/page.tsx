@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_BANKS, Bank } from "@/lib/initialData";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   Landmark,
   Plus,
@@ -16,6 +17,16 @@ import {
 
 export default function BanksPage() {
   const { canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [banks, setBanks] = useState<Bank[]>(INITIAL_BANKS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -136,12 +147,16 @@ export default function BanksPage() {
   };
 
   const handleDelete = (bank: Bank) => {
-    if (!confirm(`Are you sure you want to delete bank account "${bank.bankName}"?`)) return;
-    setBanks((prev) => prev.filter((b) => b.id !== bank.id));
-    fetch(`/api/banks?id=${encodeURIComponent(bank.id)}`, {
-      method: "DELETE",
-    }).catch((e) => console.error("MySQL bank delete error:", e));
-    showAlert(`Deleted bank account "${bank.bankName}" from MySQL`);
+    requestDelete({
+      entityLabel: "Bank Account",
+      itemName: bank.bankName,
+      endpoint: "/api/banks",
+      id: bank.id,
+      onSuccess: () => {
+        setBanks((prev) => prev.filter((b) => b.id !== bank.id));
+        showAlert(`Deleted bank account "${bank.bankName}" from MySQL`);
+      },
+    });
   };
 
   if (!mounted) return null;
@@ -394,6 +409,16 @@ export default function BanksPage() {
           </div>
         </div>
       )}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/mysql";
+import { handleCascadeDeleteRequest } from "@/lib/cascadeDelete";
 
 export const dynamic = "force-dynamic";
 
@@ -47,13 +48,5 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-    if (!id) return NextResponse.json({ success: false, error: "Missing id" }, { status: 400 });
-    await query(`DELETE FROM companies WHERE id = ?`, [id]);
-    return NextResponse.json({ success: true, deleted: id });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
-  }
+  return handleCascadeDeleteRequest(req, "company");
 }

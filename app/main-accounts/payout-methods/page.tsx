@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_PAYOUT_METHODS, PayoutMethod } from "@/lib/initialData";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   ArrowDownToLine,
   Plus,
@@ -16,6 +17,16 @@ import {
 
 export default function PayoutMethodsPage() {
   const { canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [methods, setMethods] = useState<PayoutMethod[]>(INITIAL_PAYOUT_METHODS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -127,12 +138,16 @@ export default function PayoutMethodsPage() {
   };
 
   const handleDelete = (m: PayoutMethod) => {
-    if (!confirm(`Are you sure you want to delete payout method "${m.name}"?`)) return;
-    setMethods((prev) => prev.filter((item) => item.id !== m.id));
-    fetch(`/api/payout-methods?id=${encodeURIComponent(m.id)}`, {
-      method: "DELETE",
-    }).catch((e) => console.error("MySQL payout method delete error:", e));
-    showAlert(`Deleted payout method "${m.name}" from MySQL`);
+    requestDelete({
+      entityLabel: "Payout Method",
+      itemName: m.name,
+      endpoint: "/api/payout-methods",
+      id: m.id,
+      onSuccess: () => {
+        setMethods((prev) => prev.filter((item) => item.id !== m.id));
+        showAlert(`Deleted payout method "${m.name}" from MySQL`);
+      },
+    });
   };
 
   if (!mounted) return null;
@@ -349,6 +364,16 @@ export default function PayoutMethodsPage() {
           </div>
         </div>
       )}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }

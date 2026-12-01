@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_COMPANIES, Company } from "@/lib/initialData";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   Building2,
   Plus,
@@ -16,6 +17,16 @@ import {
 
 export default function CompaniesPage() {
   const { canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [companies, setCompanies] = useState<Company[]>(INITIAL_COMPANIES);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -136,12 +147,16 @@ export default function CompaniesPage() {
   };
 
   const handleDelete = (comp: Company) => {
-    if (!confirm(`Are you sure you want to delete company "${comp.name}"?`)) return;
-    setCompanies((prev) => prev.filter((c) => c.id !== comp.id));
-    fetch(`/api/companies?id=${encodeURIComponent(comp.id)}`, {
-      method: "DELETE",
-    }).catch((e) => console.error("MySQL company delete error:", e));
-    showAlert(`Deleted company "${comp.name}" from MySQL`);
+    requestDelete({
+      entityLabel: "Company",
+      itemName: comp.name,
+      endpoint: "/api/companies",
+      id: comp.id,
+      onSuccess: () => {
+        setCompanies((prev) => prev.filter((c) => c.id !== comp.id));
+        showAlert(`Deleted company "${comp.name}" and related chain from MySQL`);
+      },
+    });
   };
 
   if (!mounted) return null;
@@ -385,6 +400,16 @@ export default function CompaniesPage() {
           </div>
         </div>
       )}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }

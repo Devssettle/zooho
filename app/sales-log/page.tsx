@@ -20,6 +20,7 @@ import {
 } from "@/lib/initialData";
 import { calculateCommissionAndPayout, CALCULATION_METHODS } from "@/lib/foundapay";
 import ClientSearchSelector from "@/components/ClientSearchSelector";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   Receipt,
   Plus,
@@ -43,6 +44,16 @@ import {
 
 export default function SalesLogPage() {
   const { user, canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [salesLogs, setSalesLogs] = useState<SalesLog[]>(INITIAL_SALES_LOGS);
   const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
   const [processors, setProcessors] = useState<PaymentProcessor[]>(INITIAL_PROCESSORS);
@@ -833,13 +844,16 @@ export default function SalesLogPage() {
   };
 
   const handleDelete = (item: SalesLog) => {
-    if (!confirm(`Are you sure you want to delete transaction "${item.voucherNumber || item.id}"?`))
-      return;
-    setSalesLogs((prev) => prev.filter((i) => i.id !== item.id));
-    fetch(`/api/sales-log?id=${encodeURIComponent(item.id)}`, {
-      method: "DELETE",
-    }).catch((e) => console.error("MySQL DELETE error:", e));
-    showAlert(`Deleted transaction "${item.voucherNumber || item.id}" from MySQL`);
+    requestDelete({
+      entityLabel: "Sales Transaction",
+      itemName: item.voucherNumber || item.id,
+      endpoint: "/api/sales-log",
+      id: item.id,
+      onSuccess: () => {
+        setSalesLogs((prev) => prev.filter((i) => i.id !== item.id));
+        showAlert(`Deleted transaction "${item.voucherNumber || item.id}" from MySQL`);
+      },
+    });
   };
 
   const exportCSV = () => {
@@ -2730,6 +2744,16 @@ export default function SalesLogPage() {
           </div>
         );
       })()}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }

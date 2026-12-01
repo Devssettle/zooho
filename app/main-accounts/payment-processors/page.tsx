@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_PROCESSORS, INITIAL_COMPANIES, PaymentProcessor, Company } from "@/lib/initialData";
+import { CascadeDeleteModal, useCascadeDelete } from "@/components/CascadeDeleteModal";
 import {
   CreditCard,
   Plus,
@@ -16,6 +17,16 @@ import {
 
 export default function PaymentProcessorsPage() {
   const { canView, canEdit, canDelete } = useAuth();
+  const {
+    pendingCascade,
+    acknowledged,
+    setAcknowledged,
+    isDeleting,
+    cascadeError,
+    requestDelete,
+    confirmCascadeDelete,
+    cancelCascade,
+  } = useCascadeDelete();
   const [processors, setProcessors] = useState<PaymentProcessor[]>(INITIAL_PROCESSORS);
   const [companies, setCompanies] = useState<Company[]>(INITIAL_COMPANIES);
   const [search, setSearch] = useState("");
@@ -153,12 +164,16 @@ export default function PaymentProcessorsPage() {
   };
 
   const handleDelete = (proc: PaymentProcessor) => {
-    if (!confirm(`Are you sure you want to delete payment processor "${proc.name}"?`)) return;
-    setProcessors((prev) => prev.filter((p) => p.id !== proc.id));
-    fetch(`/api/payment-processors?id=${encodeURIComponent(proc.id)}`, {
-      method: "DELETE",
-    }).catch((e) => console.error("MySQL processor delete error:", e));
-    showAlert(`Deleted processor "${proc.name}" from MySQL`);
+    requestDelete({
+      entityLabel: "Payment Processor",
+      itemName: proc.name,
+      endpoint: "/api/payment-processors",
+      id: proc.id,
+      onSuccess: () => {
+        setProcessors((prev) => prev.filter((p) => p.id !== proc.id));
+        showAlert(`Deleted processor "${proc.name}" and related chain from MySQL`);
+      },
+    });
   };
 
   if (!mounted) return null;
@@ -400,6 +415,16 @@ export default function PaymentProcessorsPage() {
           </div>
         </div>
       )}
+
+      <CascadeDeleteModal
+        pending={pendingCascade}
+        acknowledged={acknowledged}
+        onAcknowledgeChange={setAcknowledged}
+        isDeleting={isDeleting}
+        cascadeError={cascadeError}
+        onConfirm={confirmCascadeDelete}
+        onCancel={cancelCascade}
+      />
     </div>
   );
 }
