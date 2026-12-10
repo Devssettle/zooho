@@ -115,8 +115,6 @@ export default function SalesLogPage() {
     return calculateCommissionAndPayout(refundingItem, refundingClient);
   }, [refundingItem, refundingClient]);
 
-  const [merchantFeePercent, setMerchantFeePercent] = useState<string>("2.50");
-
   const [formData, setFormData] = useState({
     voucherNumber: "",
     transactionDate: new Date().toISOString().split("T")[0],
@@ -400,25 +398,25 @@ export default function SalesLogPage() {
     // Also factor in opening / closing balances for registered clients:
     if (clientFilter !== "ALL") {
       const selectedClient = clients.find((c) => c.id === clientFilter);
-      if (selectedClient && Number(selectedClient.previousBalance) > 0) {
+      if (selectedClient && Number(selectedClient.previousBalance) !== 0) {
         const prevBalId = `PREV-BAL-${selectedClient.id}`;
         const isPrevPaid = paidTxnIds.includes(prevBalId);
         if (isPrevPaid) {
-          disbursedTotal += Number(selectedClient.previousBalance);
+          disbursedTotal += Math.max(0, Number(selectedClient.previousBalance));
         } else {
-          payToClientsDue += Number(selectedClient.previousBalance);
+          payToClientsDue = Math.max(0, payToClientsDue + Number(selectedClient.previousBalance));
         }
       }
     } else {
       // Across all clients
       clients.forEach((c) => {
-        if (Number(c.previousBalance) > 0) {
+        if (Number(c.previousBalance) !== 0) {
           const prevBalId = `PREV-BAL-${c.id}`;
           const isPrevPaid = paidTxnIds.includes(prevBalId);
           if (isPrevPaid) {
-            disbursedTotal += Number(c.previousBalance);
+            disbursedTotal += Math.max(0, Number(c.previousBalance));
           } else {
-            payToClientsDue += Number(c.previousBalance);
+            payToClientsDue = Math.max(0, payToClientsDue + Number(c.previousBalance));
           }
         }
       });
@@ -645,10 +643,8 @@ export default function SalesLogPage() {
     const defaultPm = paymentMethods[0];
     const defaultBank = banks[0];
     const defaultAmt = 5000;
-    const defaultPct = "2.50";
-    const defaultFee = Number(((defaultAmt * 2.5) / 100).toFixed(2));
+    const defaultFee = 25;
 
-    setMerchantFeePercent(defaultPct);
     setFormData({
       voucherNumber: generateVoucherNumber(),
       transactionDate: new Date().toISOString().split("T")[0],
@@ -683,8 +679,6 @@ export default function SalesLogPage() {
     setEditingItem(item);
     const itemAmt = Number(item.amount) || 0;
     const itemFee = Number(item.additionalFee) || 0;
-    const calcPct = itemAmt > 0 ? ((itemFee / itemAmt) * 100).toFixed(2) : "0.00";
-    setMerchantFeePercent(calcPct);
 
     setFormData({
       voucherNumber: item.voucherNumber || item.id,
@@ -2017,16 +2011,14 @@ export default function SalesLogPage() {
                         value={formData.amount}
                         onChange={(e) => {
                           const newAmt = parseFloat(e.target.value) || 0;
-                          const pct = parseFloat(merchantFeePercent) || 0;
-                          const calcFee = Number(((newAmt * pct) / 100).toFixed(2));
-                          setFormData({ ...formData, amount: newAmt, additionalFee: calcFee });
+                          setFormData({ ...formData, amount: newAmt });
                         }}
                         className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-mono font-bold focus:outline-none focus:border-brand"
                       />
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold text-ink">Merchant Fee (%)</label>
+                        <label className="block text-xs font-bold text-ink">Merchant Fee ($)</label>
                         <span className="text-[11px] font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                           Fee: ${Number(formData.additionalFee || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
@@ -2036,26 +2028,17 @@ export default function SalesLogPage() {
                           type="number"
                           step="0.01"
                           min="0"
-                          max="100"
                           required
-                          placeholder="e.g. 2.50 or 4.64"
-                          value={merchantFeePercent}
+                          placeholder="e.g. 25.00"
+                          value={formData.additionalFee}
                           onChange={(e) => {
-                            const newPct = e.target.value;
-                            setMerchantFeePercent(newPct);
-                            const pctNum = parseFloat(newPct) || 0;
-                            const grossNum = Number(formData.amount) || 0;
-                            const calcFee = Number(((grossNum * pctNum) / 100).toFixed(2));
-                            setFormData((prev) => ({ ...prev, additionalFee: calcFee }));
+                            setFormData((prev) => ({ ...prev, additionalFee: parseFloat(e.target.value) || 0 }));
                           }}
                           className="w-full text-xs pl-3 pr-8 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-mono font-bold focus:outline-none focus:border-brand"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-ink-muted pointer-events-none">
-                          %
-                        </span>
                       </div>
                       <p className="text-[10px] text-ink-muted mt-1">
-                        Amount is auto-calculated ({parseFloat(merchantFeePercent) || 0}% of ${Number(formData.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })} = <strong className="text-blue-700">${Number(formData.additionalFee || 0).toFixed(2)}</strong>).
+                        Enter the merchant fee amount. Net receivable is gross amount minus this fee.
                       </p>
                     </div>
                   </div>
@@ -2121,20 +2104,6 @@ export default function SalesLogPage() {
                     onChange={(e) => setFormData({ ...formData, externalReference: e.target.value })}
                     className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-mono focus:outline-none focus:border-brand"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-1">Transaction Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-medium focus:outline-none focus:border-brand"
-                  >
-                    <option value="Captured">Captured</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Hold">On Hold</option>
-                    <option value="Refunded">Refunded</option>
-                    <option value="Chargeback">Chargeback</option>
-                  </select>
                 </div>
               </div>
 

@@ -833,12 +833,13 @@ export default function ClientsPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-ink mb-1">
-                      Closing Balance ($)
+                      Opening Balance ($)
                       <span className="text-[10px] text-ink-muted font-normal ml-1">(Optional)</span>
                     </label>
                     <input
                       type="number"
                       step="0.01"
+                      title="Enter a positive credit or a negative debit balance."
                       placeholder="0.00"
                       value={formData.previousBalance !== undefined && formData.previousBalance !== 0 ? formData.previousBalance : (formData.previousBalance === 0 ? "0" : "")}
                       onChange={(e) => setFormData({ ...formData, previousBalance: e.target.value === "" ? 0 : Number(e.target.value) })}

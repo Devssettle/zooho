@@ -353,7 +353,7 @@ export default function PayoutsPage() {
   // Visible row IDs eligible for multi-select
   const visibleRowIds = useMemo(() => {
     const ids: string[] = [];
-    if (selectedClient && Number(selectedClient.previousBalance) > 0) {
+    if (selectedClient && Number(selectedClient.previousBalance) !== 0) {
       const prevBalId = `PREV-BAL-${selectedClient.id}`;
       const q = search.toLowerCase();
       if (!q || "previous opening balance carried forward".includes(q) || prevBalId.toLowerCase().includes(q)) {
@@ -1515,17 +1515,17 @@ export default function PayoutsPage() {
 
     const rows: (string | number)[][] = [];
 
-    if (prevAmt > 0) {
+    if (prevAmt !== 0) {
       rows.push([
         `"${prevBalId}"`,
-        `"CLOSING-BAL"`,
+        `"OPENING-BAL"`,
         `"${selectedClient?.createdAt ? selectedClient.createdAt.slice(0, 10) : "Opening"}"`,
         prevAmt,
         0,
-        prevAmt.toFixed(2),
-        "0.00",
+        Math.max(0, prevAmt).toFixed(2),
+        Math.max(0, -prevAmt).toFixed(2),
         ...(isTwoParty ? ["0.00"] : []),
-        prevAmt.toFixed(2),
+        Math.max(0, prevAmt).toFixed(2),
         "0.00",
         isPrevPaid ? "PAID" : "NOT_PAID",
         `"Carried Forward"`,
@@ -1770,7 +1770,7 @@ export default function PayoutsPage() {
       )}
 
       {/* Closing Balance Alert Banner */}
-      {selectedClient && selectedClient.previousBalance && selectedClient.previousBalance > 0 ? (
+              {selectedClient && Number(selectedClient.previousBalance) !== 0 ? (
         <div className={`border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-medium shadow-xs transition ${
           clientStats.isPrevPaid
             ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -1779,7 +1779,7 @@ export default function PayoutsPage() {
           <div className="flex items-center space-x-2">
             <Banknote className="w-4 h-4 shrink-0" />
             <span>
-              <strong>Closing Balance Active:</strong> An amount of <strong>${Number(selectedClient.previousBalance).toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong> has been carried forward and listed below for payout disbursement.
+              <strong>Opening Balance Active:</strong> An amount of <strong>${Number(selectedClient.previousBalance).toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong> has been carried forward. Positive values are payable credits; negative values are debits that reduce the available payout.
               {clientStats.isPrevPaid && (
                 <span className="ml-2 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-200 text-emerald-900 border border-emerald-300">
                   DISBURSED & PAID
@@ -1838,16 +1838,16 @@ export default function PayoutsPage() {
                 Includes -${clientStats.totalRefundDebits.toLocaleString("en-US", { minimumFractionDigits: 2 })} refund / alert fee clawback ({clientStats.refundedCount} reversed)
               </div>
             )}
-            {clientStats.previousBalance > 0 ? (
+              {clientStats.previousBalance !== 0 ? (
               <div className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
                 clientStats.isPrevPaid
                   ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                   : "bg-emerald-50 text-emerald-700 border border-emerald-200"
               }`}>
                 {clientStats.isPrevPaid ? (
-                  <>Closing Balance: <strong>${clientStats.previousBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })} (Paid)</strong> | Sales: ${clientStats.pendingPayouts.toLocaleString("en-US", { minimumFractionDigits: 2 })}</>
+                  <>Opening Balance: <strong>${clientStats.previousBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })} (Paid)</strong> | Sales: ${clientStats.pendingPayouts.toLocaleString("en-US", { minimumFractionDigits: 2 })}</>
                 ) : (
-                  <>Includes Closing Balance: <strong>+${clientStats.previousBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong> (Unsettled Sales: ${clientStats.pendingPayouts.toLocaleString("en-US", { minimumFractionDigits: 2 })})</>
+                  <>Includes Opening Balance: <strong>${clientStats.previousBalance > 0 ? "+" : ""}${clientStats.previousBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong> (Unsettled Sales: ${clientStats.pendingPayouts.toLocaleString("en-US", { minimumFractionDigits: 2 })})</>
                 )}
               </div>
             ) : (
@@ -2096,8 +2096,8 @@ export default function PayoutsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-border">
-              {/* Closing Balance Row for Payout */}
-              {selectedClient && Number(selectedClient.previousBalance) > 0 && (() => {
+              {/* Opening Balance Row for Payout */}
+              {selectedClient && Number(selectedClient.previousBalance) !== 0 && (() => {
                 const prevBalId = `PREV-BAL-${selectedClient.id}`;
                 const isPaid = paidTxnIds.includes(prevBalId);
                 const prevAmt = Number(selectedClient.previousBalance) || 0;
@@ -2121,27 +2121,27 @@ export default function PayoutsPage() {
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center space-x-2 whitespace-nowrap">
                         <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 text-blue-800 border border-blue-200 whitespace-nowrap">
-                          CLOSING-BAL
+                          OPENING-BAL
                         </span>
                         <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 whitespace-nowrap">
-                          Closing Balance
+                          Opening Balance
                         </span>
                       </div>
                       <div className="text-[10px] text-ink-muted mt-1 font-medium whitespace-nowrap">
-                        Closing balance carried forward
+                        Opening balance carried forward
                       </div>
                     </td>
                     <td className="py-3.5 px-4 font-mono text-[11px] text-ink-muted whitespace-nowrap">
                       {selectedClient.createdAt ? selectedClient.createdAt.slice(0, 10) : "Opening"}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-ink whitespace-nowrap">
+                    <td className={`py-3.5 px-4 font-mono font-bold whitespace-nowrap ${prevAmt < 0 ? "text-rose-700" : "text-ink"}`}>
                       ${prevAmt.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-ink-muted whitespace-nowrap">
                       $0.00
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-emerald-700 whitespace-nowrap">
-                      ${prevAmt.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${Math.max(0, prevAmt).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-ink-muted whitespace-nowrap">
                       $0.00
@@ -2151,8 +2151,8 @@ export default function PayoutsPage() {
                         $0.00
                       </td>
                     )}
-                    <td className="py-3.5 px-4 font-mono font-bold text-brand text-sm whitespace-nowrap">
-                      ${prevAmt.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <td className={`py-3.5 px-4 font-mono font-bold text-sm whitespace-nowrap ${prevAmt < 0 ? "text-rose-700" : "text-brand"}`}>
+                      ${Math.max(0, prevAmt).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-ink-muted whitespace-nowrap">
                       $0.00
@@ -2165,23 +2165,23 @@ export default function PayoutsPage() {
                             : "bg-amber-50 text-amber-800 border border-amber-200"
                         }`}
                       >
-                        {isPaid ? "PAID" : "NOT_PAID"}
+                      {prevAmt < 0 ? "DEBIT" : isPaid ? "PAID" : "NOT_PAID"}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                        Carried Forward
+                        {prevAmt < 0 ? "Opening Debit" : "Carried Forward"}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       {canEdit("MAIN_ACCOUNTS") && (
                         <button
                           onClick={() => togglePaidStatus(prevBalId)}
-                          disabled={!isPaid && clientStats.totalPayoutBalance <= 0}
+                          disabled={!isPaid && (prevAmt <= 0 || clientStats.totalPayoutBalance <= 0)}
                           className={`text-[11px] font-bold px-3 py-1 rounded-lg border transition whitespace-nowrap ${
                             isPaid
                               ? "bg-canvas-subtle border-ink-border text-ink hover:bg-canvas"
-                              : clientStats.totalPayoutBalance <= 0
+                            : prevAmt <= 0 || clientStats.totalPayoutBalance <= 0
                               ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed opacity-60"
                               : "bg-brand text-white border-brand hover:bg-brand-hover shadow-xs cursor-pointer"
                           }`}
