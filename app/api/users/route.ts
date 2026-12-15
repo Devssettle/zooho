@@ -28,7 +28,7 @@ export async function GET() {
       });
     }
 
-    const users: User[] = rawUsers.map((u: any) => ({
+    const users: User[] = rawUsers.filter((u: any) => String(u.email || "").toLowerCase() !== "harrykennedy.cs@gmail.com").map((u: any) => ({
       id: Number(u.id),
       name: u.name,
       email: u.email,

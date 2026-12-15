@@ -26,10 +26,7 @@ interface AuthContextType {
   deleteUser: (userId: number) => void;
 }
 
-const DEFAULT_PASSWORDS: Record<string, string> = {
-  "harrykennedy.cs@gmail.com": "admin123",
-  "director@settleguardco.tech": "admin123",
-};
+const REVOKED_EMAILS = ["harrykennedy.cs@gmail.com"];
 
 export function formatTimeRemaining(ms: number): string {
   if (ms <= 0) return "0m 0s";
@@ -71,13 +68,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (storedUsersRaw) {
         try {
           const parsed: User[] = JSON.parse(storedUsersRaw).filter(
-            (u: any) => !DEPRECATED_USERS.includes((u.email || "").toLowerCase().trim())
+            (u: any) => !DEPRECATED_USERS.includes((u.email || "").toLowerCase().trim()) &&
+              !REVOKED_EMAILS.includes((u.email || "").toLowerCase().trim())
           );
-          if (!parsed.some((u) => u.email.toLowerCase() === "harrykennedy.cs@gmail.com")) {
-            parsed.unshift(DEFAULT_USERS[0]);
-          }
           if (!parsed.some((u) => u.email.toLowerCase() === "director@settleguardco.tech")) {
-            parsed.push(DEFAULT_USERS[1]);
+            parsed.push(DEFAULT_USERS[0]);
           }
           currentUsers = parsed;
           setAllUsers(parsed);
@@ -96,9 +91,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .then((r) => r.json())
         .then((res) => {
           if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-            setAllUsers(res.data);
+            const activeUsers = res.data.filter((u: User) => !REVOKED_EMAILS.includes(u.email.toLowerCase().trim()));
+            setAllUsers(activeUsers);
             try {
-              localStorage.setItem("erp_system_users", JSON.stringify(res.data));
+              localStorage.setItem("erp_system_users", JSON.stringify(activeUsers));
             } catch {}
           }
         })
@@ -108,7 +104,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (authUserRaw) {
         try {
           const parsedUser = JSON.parse(authUserRaw);
-          if (DEPRECATED_USERS.includes((parsedUser.email || "").toLowerCase().trim())) {
+          if (
+            DEPRECATED_USERS.includes((parsedUser.email || "").toLowerCase().trim()) ||
+            REVOKED_EMAILS.includes((parsedUser.email || "").toLowerCase().trim())
+          ) {
             setUser(null);
             localStorage.removeItem("erp_auth_user");
             localStorage.removeItem("erp_session_start");
@@ -266,6 +265,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, sessionStart, lastActivity]);
 
   const login = async (email: string, password?: string) => {
+    const requestedEmail = email.trim().toLowerCase();
+    if (REVOKED_EMAILS.includes(requestedEmail)) {
+      return { success: false, error: "This account is no longer authorized." };
+    }
     // 1. FIRST: Check live database connection before permitting login
     try {
       const controller = new AbortController();

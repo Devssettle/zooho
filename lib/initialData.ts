@@ -988,26 +988,6 @@ export const INITIAL_SALES_LOGS: SalesLog[] = [
 
 export const DEFAULT_USERS: User[] = [
   {
-    id: 1,
-    name: "Harry Kennedy",
-    email: "harrykennedy.cs@gmail.com",
-    role: "Master Admin",
-    roleSlug: "master-admin",
-    avatar: "HK",
-    status: "ACTIVE",
-    permissions: [
-      { module: "DASHBOARD", canView: true, canEdit: true, canDelete: true },
-      { module: "SALES_LOG", canView: true, canEdit: true, canDelete: true },
-      { module: "MAIN_ACCOUNTS", canView: true, canEdit: true, canDelete: true },
-      { module: "TRANSACTIONS", canView: true, canEdit: true, canDelete: true },
-      { module: "MERCHANTS", canView: true, canEdit: true, canDelete: true },
-      { module: "PNL_REPORTS", canView: true, canEdit: true, canDelete: true },
-      { module: "LEDGER", canView: true, canEdit: true, canDelete: true },
-      { module: "USER_MANAGEMENT", canView: true, canEdit: true, canDelete: true },
-      { module: "SETTINGS", canView: true, canEdit: true, canDelete: true },
-    ],
-  },
-  {
     id: 2,
     name: "Director",
     email: "director@settleguardco.tech",

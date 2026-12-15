@@ -23,14 +23,6 @@ Open [http://localhost:3000](http://localhost:3000) with your browser.
 
 ---
 
-## 🔐 Master Administrator Credentials
-
-| Field | Value |
-|---|---|
-| **Email** | `harrykennedy.cs@gmail.com` |
-| **Password** | `admin123` |
-| **Role** | Master Admin (Full Unrestricted Root Access) |
-
 ---
 
 ## 🛠 Features & Capabilities

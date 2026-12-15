@@ -225,7 +225,7 @@ CREATE TABLE `users` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   `email` VARCHAR(255) NOT NULL,
-  `password` VARCHAR(255) NOT NULL DEFAULT 'admin123',
+  `password` VARCHAR(255) NOT NULL,
   `role` VARCHAR(100) NOT NULL DEFAULT 'Master Admin',
   `role_slug` VARCHAR(100) NOT NULL DEFAULT 'master-admin',
   `avatar` VARCHAR(10) NOT NULL DEFAULT 'HK',
@@ -240,7 +240,6 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 -- ------------------------------------------------------------------------------
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `role_slug`, `avatar`, `status`, `created_at`) VALUES
-(1, 'Harry Kennedy', 'harrykennedy.cs@gmail.com', '$2b$10$SGb3cVoB7/T6RqcGscSo4urXkgwVqqnYd3XD04/DU47wYdRdtQ50O', 'Master Admin', 'master-admin', 'HK', 'ACTIVE', '2026-10-01 00:00:00'),
 (2, 'Director', 'director@settleguardco.tech', '$2b$10$OggrVGOukuANbMjSal6HoO22KvPcViU/8WUWcATaPxn5dvdo4r9ku', 'Master Admin', 'master-admin', 'DS', 'ACTIVE', '2026-11-26 15:22:00');
 
 -- ------------------------------------------------------------------------------
@@ -265,15 +264,6 @@ CREATE TABLE `user_permissions` (
 -- Dumping data for table `user_permissions`
 -- ------------------------------------------------------------------------------
 INSERT INTO `user_permissions` (`user_id`, `module`, `can_view`, `can_edit`, `can_delete`) VALUES
-(1, 'DASHBOARD', 1, 1, 1),
-(1, 'SALES_LOG', 1, 1, 1),
-(1, 'MAIN_ACCOUNTS', 1, 1, 1),
-(1, 'TRANSACTIONS', 1, 1, 1),
-(1, 'MERCHANTS', 1, 1, 1),
-(1, 'PNL_REPORTS', 1, 1, 1),
-(1, 'LEDGER', 1, 1, 1),
-(1, 'USER_MANAGEMENT', 1, 1, 1),
-(1, 'SETTINGS', 1, 1, 1),
 (2, 'DASHBOARD', 1, 1, 1),
 (2, 'SALES_LOG', 1, 1, 1),
 (2, 'MAIN_ACCOUNTS', 1, 1, 1),

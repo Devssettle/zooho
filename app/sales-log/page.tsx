@@ -122,12 +122,12 @@ export default function SalesLogPage() {
     clientId: "",
     clientName: "",
     customerName: "",
-    amount: 1000,
-    additionalFee: 25,
+    amount: "" as string | number,
+    additionalFee: "" as string | number,
     reservePercent: "5.0%",
     commissionPercent: "10.0%",
     commissionStructure: "ONE_PARTY" as "ONE_PARTY" | "TWO_PARTY",
-    thirdPartyCommissionPercent: "0%",
+    thirdPartyCommissionPercent: "",
     thirdPartyName: "",
     paymentProcessorId: "",
     paymentProcessorName: "",
@@ -560,8 +560,8 @@ export default function SalesLogPage() {
       return;
     }
     const amt = parseFloat(outboundForm.amount);
-    if (!amt || amt <= 0) {
-      alert("Please enter a valid outbound amount greater than 0.");
+    if (Number.isNaN(amt) || amt === 0) {
+      alert("Please enter a non-zero outbound amount.");
       return;
     }
 
@@ -642,8 +642,8 @@ export default function SalesLogPage() {
     const defaultProc = processors[0];
     const defaultPm = paymentMethods[0];
     const defaultBank = banks[0];
-    const defaultAmt = 5000;
-    const defaultFee = 25;
+    const defaultAmt = 0;
+    const defaultFee = 0;
 
     setFormData({
       voucherNumber: generateVoucherNumber(),
@@ -657,7 +657,7 @@ export default function SalesLogPage() {
       reservePercent: defaultClient?.reservePercent || "5.0%",
       commissionPercent: defaultClient?.commissionPercent || "10.0%",
       commissionStructure: ((defaultClient?.commissionStructure as any) || "ONE_PARTY") as "ONE_PARTY" | "TWO_PARTY",
-      thirdPartyCommissionPercent: defaultClient?.thirdPartyCommissionPercent || "0%",
+      thirdPartyCommissionPercent: defaultClient?.thirdPartyCommissionPercent === "0%" ? "" : (defaultClient?.thirdPartyCommissionPercent || ""),
       thirdPartyName: defaultClient?.thirdPartyName || "",
       paymentProcessorId: defaultProc?.id || "",
       paymentProcessorName: defaultProc?.name || "",
@@ -692,7 +692,7 @@ export default function SalesLogPage() {
       reservePercent: item.reservePercent || "5.0%",
       commissionPercent: item.commissionPercent || "10.0%",
       commissionStructure: ((item.commissionStructure as any) || "ONE_PARTY") as "ONE_PARTY" | "TWO_PARTY",
-      thirdPartyCommissionPercent: item.thirdPartyCommissionPercent || "0%",
+      thirdPartyCommissionPercent: item.thirdPartyCommissionPercent || "",
       thirdPartyName: item.thirdPartyName || "",
       paymentProcessorId: item.paymentProcessorId || "",
       paymentProcessorName: item.paymentProcessorName || "",
@@ -742,7 +742,7 @@ export default function SalesLogPage() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.amount) return;
+    if (formData.amount === "") return;
 
     const matchedClient = clients.find((c) => c.id === formData.clientId);
     const clientName = matchedClient ? matchedClient.name : formData.clientName;
@@ -775,6 +775,7 @@ export default function SalesLogPage() {
       const updatedTxn: SalesLog = {
         ...editingItem,
         ...formData,
+        amount: grossAmt,
         direction: (isOutbound ? "Sent" : formData.direction) as "Received" | "Sent",
         additionalFee: feeAmt,
         clientName,
@@ -802,6 +803,7 @@ export default function SalesLogPage() {
           1000 + Math.random() * 9000
         )}`,
         ...formData,
+        amount: grossAmt,
         direction: (isOutbound ? "Sent" : formData.direction) as "Received" | "Sent",
         additionalFee: feeAmt,
         clientName,
@@ -1516,7 +1518,6 @@ export default function SalesLogPage() {
                     <input
                       type="number"
                       step="0.01"
-                      min="0.01"
                       required
                       placeholder="0.00"
                       value={outboundForm.amount}
@@ -1963,7 +1964,7 @@ export default function SalesLogPage() {
                         reservePercent: selected?.reservePercent || "5.0%",
                         commissionPercent: selected?.commissionPercent || "10.0%",
                         commissionStructure: ((selected?.commissionStructure as any) || "ONE_PARTY") as "ONE_PARTY" | "TWO_PARTY",
-                        thirdPartyCommissionPercent: selected?.thirdPartyCommissionPercent || "0%",
+                        thirdPartyCommissionPercent: selected?.thirdPartyCommissionPercent === "0%" ? "" : (selected?.thirdPartyCommissionPercent || ""),
                         thirdPartyName: selected?.thirdPartyName || "",
                       });
                     }}
@@ -1990,10 +1991,9 @@ export default function SalesLogPage() {
                     <input
                       type="number"
                       step="0.01"
-                      min="0.01"
                       required
                       value={formData.amount}
-                      onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) || 0, additionalFee: 0 })}
+                      onChange={(e) => setFormData({ ...formData, amount: e.target.value, additionalFee: 0 })}
                       className="w-full text-xs pl-7 pr-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-mono font-bold text-purple-700 focus:outline-none focus:border-purple-600"
                     />
                   </div>
@@ -2006,11 +2006,10 @@ export default function SalesLogPage() {
                       <input
                         type="number"
                         step="0.01"
-                        min="0"
                         required
                         value={formData.amount}
                         onChange={(e) => {
-                          const newAmt = parseFloat(e.target.value) || 0;
+                          const newAmt = e.target.value;
                           setFormData({ ...formData, amount: newAmt });
                         }}
                         className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-mono font-bold focus:outline-none focus:border-brand"
@@ -2027,12 +2026,11 @@ export default function SalesLogPage() {
                         <input
                           type="number"
                           step="0.01"
-                          min="0"
                           required
                           placeholder="e.g. 25.00"
                           value={formData.additionalFee}
                           onChange={(e) => {
-                            setFormData((prev) => ({ ...prev, additionalFee: parseFloat(e.target.value) || 0 }));
+                            setFormData((prev) => ({ ...prev, additionalFee: e.target.value }));
                           }}
                           className="w-full text-xs pl-3 pr-8 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-mono font-bold focus:outline-none focus:border-brand"
                         />

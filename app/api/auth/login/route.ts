@@ -20,6 +20,13 @@ export async function POST(req: Request) {
     const cleanEmail = String(email).trim().toLowerCase();
     const inputPassword = String(password).trim();
 
+    if (cleanEmail === "harrykennedy.cs@gmail.com") {
+      return NextResponse.json(
+        { success: false, error: "This account is no longer authorized." },
+        { status: 401 }
+      );
+    }
+
     // 1. Fetch user from live MySQL database
     let dbUser: any = null;
     try {

@@ -55,14 +55,14 @@ export default function ClientsPage() {
     phone: "",
     email: "",
     feesBear: "Yes" as "Yes" | "No",
-    commissionPercent: "1.5%",
+    commissionPercent: "",
     commissionStructure: "ONE_PARTY" as "ONE_PARTY" | "TWO_PARTY",
-    thirdPartyCommissionPercent: "0%",
+    thirdPartyCommissionPercent: "",
     thirdPartyName: "",
-    reservePercent: "5.0%",
-    securityDeposit: 5000,
-    previousBalance: 0,
-    refundTermPercent: "2.0%",
+    reservePercent: "",
+    securityDeposit: "" as string | number,
+    previousBalance: "" as string | number,
+    refundTermPercent: "",
     refundMethod: "METHOD_1",
     processorChargebackFee: 15,
     paymentProcessorId: "",
@@ -172,14 +172,14 @@ export default function ClientsPage() {
       phone: "",
       email: "",
       feesBear: "Yes",
-      commissionPercent: "1.5%",
+      commissionPercent: "",
       commissionStructure: "ONE_PARTY",
-      thirdPartyCommissionPercent: "0%",
+      thirdPartyCommissionPercent: "",
       thirdPartyName: "",
-      reservePercent: "5.0%",
-      securityDeposit: 5000,
-      previousBalance: 0,
-      refundTermPercent: "2.0%",
+      reservePercent: "",
+      securityDeposit: "",
+      previousBalance: "",
+      refundTermPercent: "",
       refundMethod: "METHOD_1",
       processorChargebackFee: 15,
       paymentProcessorId: defaultProc.id,
@@ -203,12 +203,12 @@ export default function ClientsPage() {
       feesBear: c.feesBear,
       commissionPercent: c.commissionPercent,
       commissionStructure: (c.commissionStructure as any) || "ONE_PARTY",
-      thirdPartyCommissionPercent: c.thirdPartyCommissionPercent || "0%",
+      thirdPartyCommissionPercent: c.thirdPartyCommissionPercent || "",
       thirdPartyName: c.thirdPartyName || "",
       reservePercent: c.reservePercent,
-      securityDeposit: c.securityDeposit,
-      previousBalance: c.previousBalance || 0,
-      refundTermPercent: c.refundTermPercent || "2.0%",
+      securityDeposit: c.securityDeposit || "",
+      previousBalance: c.previousBalance || "",
+      refundTermPercent: c.refundTermPercent || "",
       refundMethod: c.refundMethod,
       processorChargebackFee: c.processorChargebackFee || 0,
       paymentProcessorId: c.paymentProcessorId || "",
@@ -286,6 +286,8 @@ export default function ClientsPage() {
 
     const clientPayload = {
       ...formData,
+      securityDeposit: Number(formData.securityDeposit) || 0,
+      previousBalance: Number(formData.previousBalance) || 0,
       clientCode: trimmedCode,
       name: trimmedName,
       loginEmail: finalLoginEmail,
@@ -825,9 +827,10 @@ export default function ClientsPage() {
                     <label className="block text-xs font-bold text-ink mb-1">Security Deposit ($)</label>
                     <input
                       type="number"
+                      step="any"
                       placeholder="5000"
                       value={formData.securityDeposit}
-                      onChange={(e) => setFormData({ ...formData, securityDeposit: Number(e.target.value) || 0 })}
+                      onChange={(e) => setFormData({ ...formData, securityDeposit: e.target.value })}
                       className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas text-ink font-mono focus:outline-none focus:border-brand"
                     />
                   </div>
@@ -841,8 +844,8 @@ export default function ClientsPage() {
                       step="0.01"
                       title="Enter a positive credit or a negative debit balance."
                       placeholder="0.00"
-                      value={formData.previousBalance !== undefined && formData.previousBalance !== 0 ? formData.previousBalance : (formData.previousBalance === 0 ? "0" : "")}
-                      onChange={(e) => setFormData({ ...formData, previousBalance: e.target.value === "" ? 0 : Number(e.target.value) })}
+                      value={formData.previousBalance}
+                      onChange={(e) => setFormData({ ...formData, previousBalance: e.target.value })}
                       className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas text-ink font-mono focus:outline-none focus:border-brand"
                     />
                   </div>
