@@ -44,6 +44,7 @@ export async function GET() {
       paymentMethodName: r.payment_method_name || "",
       payoutMethodId: r.payout_method_id || "",
       payoutMethodName: r.payout_method_name || "",
+      accountTitle: r.account_title || "",
       bankId: r.bank_id || "",
       bankName: r.bank_name || "",
       status: r.status || "Captured",
@@ -82,8 +83,25 @@ export async function POST(req: Request) {
     const reserveAmount = Number(body.reserveAmount) || 0;
     const externalReference = body.externalReference || null;
     const paymentMethodId = body.paymentMethodId || null;
-    const payoutMethodId = body.payoutMethodId || null;
+    let payoutMethodId = body.payoutMethodId || null;
+    if (payoutMethodId === "pout-remitly") {
+      const existingRemitly: any[] = await query(
+        "SELECT id FROM payout_methods WHERE LOWER(name) = LOWER(?) LIMIT 1",
+        ["Remitly"]
+      );
+      if (existingRemitly.length > 0) {
+        payoutMethodId = existingRemitly[0].id;
+      } else {
+        await query(
+          `INSERT INTO payout_methods (id, name, description, status, created_at, updated_at)
+           VALUES (?, ?, ?, 'ACTIVE', CURDATE(), NOW())`,
+          ["pout-remitly", "Remitly", "Remitly client disbursement"]
+        );
+        payoutMethodId = "pout-remitly";
+      }
+    }
     const bankId = body.bankId || null;
+    const accountTitle = body.accountTitle || null;
     const status = body.status || "Captured";
     const depositedStatus = body.depositedStatus || null;
     const releaseStatus = body.releaseStatus || "Unreleased";
@@ -96,8 +114,8 @@ export async function POST(req: Request) {
         id, voucher_number, transaction_date, direction, 
         payment_processor_id, client_id, customer_name, amount, 
         additional_fee, reserve_percent, reserve_amount, external_reference, 
-        payment_method_id, payout_method_id, bank_id, status, deposited_status, release_status, notification_charges, notes, created_by, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+        payment_method_id, payout_method_id, bank_id, account_title, status, deposited_status, release_status, notification_charges, notes, created_by, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
       ON DUPLICATE KEY UPDATE 
         voucher_number = VALUES(voucher_number),
         transaction_date = VALUES(transaction_date),
@@ -113,6 +131,7 @@ export async function POST(req: Request) {
         payment_method_id = VALUES(payment_method_id),
         payout_method_id = VALUES(payout_method_id),
         bank_id = VALUES(bank_id),
+        account_title = VALUES(account_title),
         status = VALUES(status),
         deposited_status = VALUES(deposited_status),
         release_status = VALUES(release_status),
@@ -135,6 +154,7 @@ export async function POST(req: Request) {
         paymentMethodId,
         payoutMethodId,
         bankId,
+        accountTitle,
         status,
         depositedStatus,
         releaseStatus,
@@ -174,6 +194,7 @@ export async function PUT(req: Request) {
         payment_method_id = ?,
         payout_method_id = ?,
         bank_id = ?,
+        account_title = ?,
         status = ?,
         deposited_status = ?,
         release_status = ?,
@@ -196,6 +217,7 @@ export async function PUT(req: Request) {
         body.paymentMethodId || null,
         body.payoutMethodId || null,
         body.bankId || null,
+        body.accountTitle || null,
         body.status || "Captured",
         body.depositedStatus || null,
         body.releaseStatus || "Unreleased",

@@ -60,6 +60,21 @@ export default function SalesLogPage() {
   const [banks, setBanks] = useState<Bank[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [payoutMethods, setPayoutMethods] = useState<PayoutMethod[]>([]);
+  const payoutMethodOptions = useMemo(() => {
+    if (payoutMethods.some((method) => method.name.trim().toLowerCase() === "remitly")) {
+      return payoutMethods;
+    }
+    return [
+      ...payoutMethods,
+      {
+        id: "pout-remitly",
+        name: "Remitly",
+        description: "Remitly client disbursement",
+        status: "ACTIVE" as const,
+        createdAt: "2026-12-17",
+      },
+    ];
+  }, [payoutMethods]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -168,6 +183,7 @@ export default function SalesLogPage() {
     paymentMethodName: "",
     payoutMethodId: "",
     payoutMethodName: "",
+    accountTitle: "",
     bankId: "",
     bankName: "",
   });
@@ -348,13 +364,24 @@ export default function SalesLogPage() {
     totalAmountOursAfterDeduction,
     totalThirdPartyCommission,
   } = useMemo(() => {
-    // If client filter, date filter, or search is active, calculate for that subset, else all salesLogs
-    const isFiltered = clientFilter !== "ALL" || Boolean(dateStart) || Boolean(dateEnd) || search.trim() !== "" || payoutFilter !== "ALL";
+    // When any inbound filter is active, calculate the KPIs from the same rows shown in the inbound table.
+    const isFiltered =
+      clientFilter !== "ALL" ||
+      Boolean(dateStart) ||
+      Boolean(dateEnd) ||
+      search.trim() !== "" ||
+      statusFilter !== "ALL" ||
+      procFilter !== "ALL" ||
+      payoutFilter !== "ALL" ||
+      depositedFilter !== "ALL";
     const targetLogs = isFiltered ? filtered : salesLogs;
 
     let grossTotal = 0;
     let netTotal = 0;
     let payToClientsDue = 0;
+    let outboundTotal = 0;
+    let unpaidOpeningBalances = 0;
+    let customDisbursementsPaid = 0;
     let disbursedTotal = 0;
     let oursTotal = 0;
     let thirdPartyTotal = 0;
@@ -391,11 +418,11 @@ export default function SalesLogPage() {
         }
       } else if (item.direction === "Sent") {
         disbursedTotal += gross;
-        payToClientsDue = Math.max(0, payToClientsDue - gross);
+        outboundTotal += gross;
       }
     });
 
-    // Also factor in opening / closing balances for registered clients:
+    // Combine unpaid opening balances before applying the overall zero floor.
     if (clientFilter !== "ALL") {
       const selectedClient = clients.find((c) => c.id === clientFilter);
       if (selectedClient && Number(selectedClient.previousBalance) !== 0) {
@@ -404,7 +431,7 @@ export default function SalesLogPage() {
         if (isPrevPaid) {
           disbursedTotal += Math.max(0, Number(selectedClient.previousBalance));
         } else {
-          payToClientsDue = Math.max(0, payToClientsDue + Number(selectedClient.previousBalance));
+          unpaidOpeningBalances += Number(selectedClient.previousBalance);
         }
       }
     } else {
@@ -416,13 +443,13 @@ export default function SalesLogPage() {
           if (isPrevPaid) {
             disbursedTotal += Math.max(0, Number(c.previousBalance));
           } else {
-            payToClientsDue = Math.max(0, payToClientsDue + Number(c.previousBalance));
+            unpaidOpeningBalances += Number(c.previousBalance);
           }
         }
       });
     }
 
-    // Also factor in custom disbursements
+    // Subtract paid custom disbursements after summing the credits and debits.
     const activeCustomPayouts = payoutRecords.filter((p) => {
       const isCustom = String(p.salesLogId).startsWith("DISBURSE-") || String(p.salesLogId).startsWith("CUSTOM-");
       if (!isCustom) return false;
@@ -434,9 +461,13 @@ export default function SalesLogPage() {
       const cpAmt = Number(cp.clientPayout) || 0;
       if (cp.isPaid) {
         disbursedTotal += cpAmt;
-        payToClientsDue = Math.max(0, payToClientsDue - cpAmt);
+        customDisbursementsPaid += cpAmt;
       }
     });
+
+    payToClientsDue = Number(
+      Math.max(0, payToClientsDue - outboundTotal + unpaidOpeningBalances - customDisbursementsPaid).toFixed(2)
+    );
 
     return {
       totalGrossAmount: grossTotal,
@@ -446,7 +477,7 @@ export default function SalesLogPage() {
       totalAmountOursAfterDeduction: oursTotal,
       totalThirdPartyCommission: thirdPartyTotal,
     };
-  }, [salesLogs, filtered, clients, clientFilter, dateStart, dateEnd, search, paidTxnIds, payoutFilter, payoutRecords]);
+  }, [salesLogs, filtered, clients, clientFilter, dateStart, dateEnd, search, statusFilter, procFilter, payoutFilter, depositedFilter, paidTxnIds, payoutRecords]);
 
   // Check if Two-Party Commission is active in sales log
   const isTwoPartySalesLog = useMemo(() => {
@@ -572,7 +603,7 @@ export default function SalesLogPage() {
 
     const matchedProc = processors.find((p) => p.id === outboundForm.paymentProcessorId);
     const matchedPm = paymentMethods.find((p) => p.id === outboundForm.paymentMethodId);
-    const matchedPout = payoutMethods.find((p) => p.id === outboundForm.payoutMethodId);
+    const matchedPout = payoutMethodOptions.find((p) => p.id === outboundForm.payoutMethodId);
     const matchedBank = banks.find((b) => b.id === outboundForm.bankId);
 
     const newTxn: SalesLog = {
@@ -593,6 +624,7 @@ export default function SalesLogPage() {
       paymentMethodName: matchedPm ? matchedPm.name : "",
       payoutMethodId: outboundForm.payoutMethodId || "",
       payoutMethodName: matchedPout ? matchedPout.name : "Direct Wire Transfer",
+      accountTitle: outboundForm.accountTitle,
       bankId: outboundForm.bankId || "",
       bankName: matchedBank ? matchedBank.bankName : "",
       status: "Captured",
@@ -631,6 +663,7 @@ export default function SalesLogPage() {
       paymentMethodName: "",
       payoutMethodId: "",
       payoutMethodName: "",
+      accountTitle: "",
       bankId: "",
       bankName: "",
     });
@@ -1581,7 +1614,7 @@ export default function SalesLogPage() {
                     value={outboundForm.payoutMethodId}
                     onChange={(e) => {
                       const pmId = e.target.value;
-                      const matched = payoutMethods.find((p) => p.id === pmId);
+                      const matched = payoutMethodOptions.find((p) => p.id === pmId);
                       setOutboundForm({
                         ...outboundForm,
                         payoutMethodId: pmId,
@@ -1591,7 +1624,7 @@ export default function SalesLogPage() {
                     className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-medium focus:outline-none focus:border-purple-600"
                   >
                     <option value="">-- Direct Bank Wire / Default Rail --</option>
-                    {payoutMethods.map((pm) => (
+                    {payoutMethodOptions.map((pm) => (
                       <option key={pm.id} value={pm.id}>
                         {pm.name}
                       </option>
@@ -1620,6 +1653,31 @@ export default function SalesLogPage() {
                     {banks.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.bankName} ({b.accountNumberIban})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-ink mb-1">
+                    Account Titles (Optional)
+                  </label>
+                  <select
+                    value={outboundForm.accountTitle}
+                    onChange={(e) => setOutboundForm({ ...outboundForm, accountTitle: e.target.value })}
+                    className="w-full text-xs px-3 py-2 rounded-lg border border-ink-border bg-canvas-subtle text-ink font-medium focus:outline-none focus:border-purple-600"
+                  >
+                    <option value="">-- Select Account Title --</option>
+                    {Array.from(
+                      new Map(
+                        banks
+                          .map((bank) => bank.accountTitle.trim())
+                          .filter(Boolean)
+                          .map((title) => [title.toLowerCase(), title])
+                      ).values()
+                    ).map((title) => (
+                      <option key={title.toLowerCase()} value={title}>
+                        {title}
                       </option>
                     ))}
                   </select>

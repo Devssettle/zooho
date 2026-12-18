@@ -149,7 +149,8 @@ INSERT INTO `payout_methods` (`id`, `name`, `description`, `status`, `created_at
 ('pout-5', 'Venmo', 'Venmo merchant payout disbursement', 'ACTIVE', '2026-10-01'),
 ('pout-6', 'PayPal', 'PayPal mass payment / direct wallet payout', 'ACTIVE', '2026-10-01'),
 ('pout-7', 'Cash App', 'Cash App business payout to $cashtag', 'ACTIVE', '2026-10-01'),
-('pout-8', 'Cash', 'Direct branch or counter physical cash disbursement', 'ACTIVE', '2026-10-01');
+('pout-8', 'Cash', 'Direct branch or counter physical cash disbursement', 'ACTIVE', '2026-10-01'),
+('pout-remitly', 'Remitly', 'Remitly client disbursement', 'ACTIVE', '2026-12-17');
 
 -- ------------------------------------------------------------------------------
 -- Table structure for `expense_accounts` (Chart of Accounts / Cost Centers)
@@ -294,6 +295,7 @@ CREATE TABLE `sales_logs` (
   `payment_method_id` VARCHAR(50) DEFAULT NULL,
   `payout_method_id` VARCHAR(50) DEFAULT NULL,
   `bank_id` VARCHAR(50) DEFAULT NULL,
+  `account_title` VARCHAR(255) DEFAULT NULL,
   `status` ENUM('Captured','Pending','Hold','Refunded','Chargeback') NOT NULL DEFAULT 'Captured',
   `deposited_status` VARCHAR(20) DEFAULT NULL,
   `release_status` VARCHAR(20) DEFAULT 'Unreleased',

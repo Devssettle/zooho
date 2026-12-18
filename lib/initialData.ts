@@ -128,6 +128,7 @@ export interface SalesLog {
   paymentMethodName?: string;
   payoutMethodId?: string;
   payoutMethodName?: string;
+  accountTitle?: string;
   bankId?: string;
   bankName?: string;
   status: "Captured" | "Pending" | "Hold" | "Refunded" | "Chargeback";
@@ -524,6 +525,7 @@ export const INITIAL_PAYOUT_METHODS: PayoutMethod[] = [
   { id: "pout-6", name: "PayPal", description: "PayPal mass payment / direct wallet payout", status: "ACTIVE", createdAt: "2026-10-01" },
   { id: "pout-7", name: "Cash App", description: "Cash App business payout to $cashtag", status: "ACTIVE", createdAt: "2026-10-01" },
   { id: "pout-8", name: "Cash", description: "Direct branch or counter physical cash disbursement", status: "ACTIVE", createdAt: "2026-10-01" },
+  { id: "pout-remitly", name: "Remitly", description: "Remitly client disbursement", status: "ACTIVE", createdAt: "2026-12-17" },
 ];
 
 export const INITIAL_EXPENSE_ACCOUNTS: ExpenseAccount[] = [

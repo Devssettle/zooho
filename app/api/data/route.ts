@@ -83,6 +83,7 @@ export async function GET() {
       paymentMethodName: r.payment_method_name || "",
       payoutMethodId: r.payout_method_id || "",
       payoutMethodName: r.payout_method_name || "",
+      accountTitle: r.account_title || "",
       bankId: r.bank_id || "",
       bankName: r.bank_name || "",
       status: r.status || "Captured",
